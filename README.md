@@ -25,7 +25,7 @@
 从 GitHub 安装到指定 profile：
 
 ```sh
-dsh plugin --profile <profile> add github:1498346469a-png/dsh-qwen-credit
+dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
 ```
 
 也可以在 DSH 插件市场里添加这个 GitHub 仓库后安装；桌面版在应用的插件页里操作。安装后重启 DSH 并刷新页面。该插件需要 DSH `>=0.2.0-rc.2` 和 Node `>=22`。

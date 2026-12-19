@@ -25,7 +25,7 @@ There is no sidebar card, no expiry date, no coupon number and no account detail
 From GitHub into a profile:
 
 ```sh
-dsh plugin --profile <profile> add github:1498346469a-png/dsh-qwen-credit
+dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
 ```
 
 You can also add this repository as a GitHub source in the DSH plugin market. The desktop app manages plugins from its Plugins page. Restart DSH and refresh the page after installing. Requires DSH `>=0.2.0-rc.2` and Node `>=22`.

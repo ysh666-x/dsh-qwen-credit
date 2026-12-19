@@ -4,14 +4,14 @@
   "description": "A single Qwen coupon balance row in the DeepSeek Harness composer model menu. · 在 DSH 模型选择菜单里显示千问代金券余额。",
   "type": "module",
   "license": "MIT",
-  "author": "1498346469a-png",
+  "author": "ysh666-x",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/1498346469a-png/dsh-qwen-credit.git"
+    "url": "git+https://github.com/ysh666-x/dsh-qwen-credit.git"
   },
-  "homepage": "https://github.com/1498346469a-png/dsh-qwen-credit#readme",
+  "homepage": "https://github.com/ysh666-x/dsh-qwen-credit#readme",
   "bugs": {
-    "url": "https://github.com/1498346469a-png/dsh-qwen-credit/issues"
+    "url": "https://github.com/ysh666-x/dsh-qwen-credit/issues"
   },
   "keywords": [
     "deepseek",
