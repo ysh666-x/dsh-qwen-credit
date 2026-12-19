@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { BALANCE_ROUTE, createBalanceRoute } from '../lib/index.js'
+import { BALANCE_ROUTE, createBalanceRoute, normalizeMatch } from '../lib/index.js'
 
 class FakeResponse {
   constructor() {
@@ -98,4 +98,23 @@ test('HEAD returns headers without a body', async () => {
   assert.equal(res.status, 200)
   assert.equal(res.body, '')
   assert.ok(Number(res.headers['content-length']) > 0)
+})
+
+test('the route exposes the configured provider/model filter', async () => {
+  const match = { providers: ['ali-pay'], models: [] }
+  const route = createBalanceRoute(makeService(balance), match)
+  const res = new FakeResponse()
+  await route.handler(makeRequest('GET', '127.0.0.1'), res)
+
+  assert.deepEqual(JSON.parse(res.body).match, match)
+  assert.equal(JSON.parse(res.body).balance, 294.35)
+})
+
+test('normalizeMatch keeps trimmed non-empty ids and defaults to empty lists', () => {
+  assert.deepEqual(
+    normalizeMatch({ match: { providers: [' ali-pay ', '', 7], models: ['deepseek-v4.1-flash-1214'] } }),
+    { providers: ['ali-pay'], models: ['deepseek-v4.1-flash-1214'] },
+  )
+  assert.deepEqual(normalizeMatch({}), { providers: [], models: [] })
+  assert.deepEqual(normalizeMatch({ match: { providers: 'ali-pay' } }), { providers: [], models: [] })
 })

@@ -1,6 +1,6 @@
 {
   "name": "dsh-qwen-credit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A single Qwen coupon balance row in the DeepSeek Harness composer model menu. · 在 DSH 模型选择菜单里显示千问代金券余额。",
   "type": "module",
   "license": "MIT",

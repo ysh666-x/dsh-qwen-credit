@@ -13,6 +13,7 @@ There is no sidebar card, no expiry date, no coupon number and no account detail
 ## Features
 
 - Contributes a non-interactive row to the `conversation.input.model.options` slot, after the model / reasoning / agent-team controls.
+- Renders only when the current session's selected provider (and optional model) matches the configured `match` rule; empty lists mean no restriction.
 - Reads Alibaba Cloud BSS OpenAPI `QueryCashCoupons` and sums the `Balance` of every coupon with `Status=Available`.
 - The host caches the result (120 seconds by default) and serves the last good value marked `stale` when a refresh fails.
 - The browser receives one aggregated number; the AccessKey is used only inside the host process.
@@ -69,14 +70,19 @@ Override the `config` of this row in the profile's `cordis.patch.yml` (not the b
     refreshSeconds: 120        # 15–3600, default 120
     endpoint: ""               # empty = business.aliyuncs.com
     credentialsFile: ""        # empty = $DSH_HOME/qwen-credit.json; supports ~
+    match:
+      providers: []            # DSH provider ids allowed to show the row; empty = any
+      models: []               # model ids allowed to show the row; empty = any for the provider
 ```
+
+When both `providers` and `models` are non-empty, a selection must match both (AND). Provider ids are the keys used in the DSH model configuration (for example a custom `ali-pay` provider); model ids are the provider-owned model ids. Leaving both lists empty shows the row for every model.
 
 ## How it works
 
 1. The host plugin registers `GET /api/qwen-credit/balance` and accepts loopback clients only.
 2. On the first request (or after the cache expires) it resolves the AccessKey and calls `QueryCashCoupons` with the Alibaba Cloud RPC signature V1 (HMAC-SHA1).
 3. It sums the `Balance` of coupons whose `Status` is `Available` and returns `{ ok, balance, currency, couponCount, fetchedAt, stale, error }`.
-4. The menu row requests that local route when it mounts and refreshes every 60 seconds. It renders nothing when no balance is available (missing credentials, or an error without a previous value).
+4. The menu row reads the current session's `modelSelection` projection (`next ?? lastUsed`) and renders only when it matches the host's `match` rule. It requests that local route when it mounts and refreshes every 60 seconds, and renders nothing when no balance is available (missing credentials, or an error without a previous value).
 
 Response example:
 

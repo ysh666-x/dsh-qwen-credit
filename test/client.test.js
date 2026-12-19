@@ -86,10 +86,18 @@ function setup(fetchImpl) {
 
   exports.apply(ctx)
 
-  const render = (props) => {
+  const render = (props = {}) => {
     hookIndex = 0
     pendingEffects = []
-    const out = registered.component(props)
+    const merged = {
+      t: (key) => ({ balance: '余额' }[key] ?? key),
+      useProjection: () => ({
+        lastUsed: { provider: 'ali-pay', model: 'deepseek-v4.1-flash-1214' },
+        next: null,
+      }),
+      ...props,
+    }
+    const out = registered.component(merged)
     for (const effect of pendingEffects) {
       if (ranEffects.has(effect.i)) continue
       ranEffects.add(effect.i)
@@ -115,7 +123,7 @@ test('registers the model-menu row and renders only the formatted balance', asyn
   const harness = setup(async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ ok: true, balance: 294.35 }),
+    json: async () => ({ ok: true, balance: 294.35, match: { providers: ['ali-pay'], models: [] } }),
   }))
 
   assert.deepEqual(Array.from(harness.exports.inject), ['slots', 'locale'])
@@ -147,6 +155,7 @@ test('hides the row when the host has no available balance', async () => {
     json: async () => ({
       ok: false,
       balance: null,
+      match: { providers: [], models: [] },
       error: { code: 'NO_CREDENTIALS', message: 'not configured' },
     }),
   }))
@@ -154,4 +163,70 @@ test('hides the row when the host has no available balance', async () => {
   harness.render({ t })
   await wait(20)
   assert.equal(harness.render({ t }), null)
+})
+
+test('shows the row only when the selected provider matches the host filter', async () => {
+  const harness = setup(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ ok: true, balance: 294.35, match: { providers: ['ali-pay'], models: [] } }),
+  }))
+  const account = () => ({
+    lastUsed: { provider: 'deepseek-account', model: 'deepseek-flash' },
+    next: null,
+  })
+  const api = () => ({
+    lastUsed: { provider: 'ali-pay', model: 'deepseek-v4.1-flash-1214' },
+    next: null,
+  })
+
+  harness.render({ useProjection: account })
+  await wait(20)
+  assert.equal(harness.render({ useProjection: account }), null, 'other providers must not show the row')
+  const row = harness.render({ useProjection: api })
+  assert.ok(row !== null, 'the configured provider must show the row')
+  assert.equal(row.children[1].children[0], '¥294.35')
+})
+
+test('also honours the configured model filter', async () => {
+  const harness = setup(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ok: true,
+      balance: 5,
+      match: { providers: [], models: ['deepseek-v4.1-flash-1214'] },
+    }),
+  }))
+  const other = () => ({
+    lastUsed: { provider: 'ali-pay', model: 'another-model' },
+    next: null,
+  })
+  const wanted = () => ({
+    lastUsed: { provider: 'any-provider', model: 'deepseek-v4.1-flash-1214' },
+    next: null,
+  })
+
+  harness.render({ useProjection: other })
+  await wait(20)
+  assert.equal(harness.render({ useProjection: other }), null)
+  assert.ok(harness.render({ useProjection: wanted }) !== null)
+})
+
+test('an empty filter allows every selected model', async () => {
+  const harness = setup(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ ok: true, balance: 7.5, match: { providers: [], models: [] } }),
+  }))
+  const selection = () => ({
+    lastUsed: { provider: 'deepseek-account', model: 'deepseek-flash' },
+    next: null,
+  })
+
+  harness.render({ useProjection: selection })
+  await wait(20)
+  const row = harness.render({ useProjection: selection })
+  assert.ok(row !== null)
+  assert.equal(row.children[1].children[0], '¥7.50')
 })

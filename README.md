@@ -13,6 +13,7 @@
 ## 功能
 
 - 通过 `conversation.input.model.options` 插槽在「模型 / 推理等级 / 启用智能体团队协作」之后增加一行非交互的余额。
+- 仅在当前会话选择的 provider（以及可选的 model）匹配配置的 `match` 条件时显示；`providers` 和 `models` 都为空时不限制。
 - 数据来自阿里云 BSS OpenAPI 的 `QueryCashCoupons`，汇总所有 `Status=Available` 的代金券 `Balance`。
 - 宿主进程缓存结果（默认 120 秒）；刷新失败时保留上一次成功余额并标记 `stale`。
 - 浏览器只拿到一个已经汇总好的数字；AccessKey 只在宿主进程内使用。
@@ -69,14 +70,20 @@ dsh plugin --profile <profile> add github:1498346469a-png/dsh-qwen-credit
     refreshSeconds: 120        # 15–3600，默认 120
     endpoint: ""               # 空 = business.aliyuncs.com
     credentialsFile: ""        # 空 = $DSH_HOME/qwen-credit.json，支持 ~ 开头
+    match:
+      providers:               # 允许显示余额的 DSH provider id，空 = 不限制
+        - ali-pay
+      models: []               # 允许显示的 model id，空 = 该 provider 下不限制
 ```
+
+`providers` 与 `models` 同时非空时取交集（AND）。`providers` 填的是 DSH 模型配置里的 provider 键名（例如 `llm` 配置中自定义的 `ali-pay`）；`models` 是模型 id。两个列表都留空时，任何模型下都会显示余额。
 
 ## 工作方式
 
 1. 宿主插件注册 `GET /api/qwen-credit/balance`，只允许回环地址访问。
 2. 第一次请求（或缓存过期后）读取 AccessKey，按阿里云 RPC 签名 V1（HMAC-SHA1）调用 `QueryCashCoupons`。
 3. 把返回中 `Status=Available` 的 `Balance` 相加，生成 `{ ok, balance, currency, couponCount, fetchedAt, stale, error }`。
-4. 菜单里的余额行在挂载时请求这个本地路由，之后每 60 秒刷新一次；拿不到余额（未配置、报错且没有历史值）时不渲染任何内容。
+4. 菜单里的余额行读取当前会话的 `modelSelection` 投影（取 `next ?? lastUsed`），只有与宿主返回的 `match` 条件匹配时才渲染；挂载时请求本地路由，之后每 60 秒刷新一次；拿不到余额（未配置、报错且没有历史值）时也不渲染任何内容。
 
 返回示例：
 

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Qwen coupon balance",
-    "description": "Shows the available Qwen coupon credit as one balance row at the bottom of the composer model menu. The host reads Alibaba Cloud BSS QueryCashCoupons with a local AccessKey; the key never reaches the browser and no data leaves this machine except the BSS request."
+    "description": "Shows the available Qwen coupon credit as one balance row at the bottom of the composer model menu, only when the current session's selected provider/model matches the configured filter (unrestricted by default). The host reads Alibaba Cloud BSS QueryCashCoupons with a local AccessKey; the key never reaches the browser and no data leaves this machine except the BSS request."
   }
 }
