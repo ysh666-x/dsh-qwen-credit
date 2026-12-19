@@ -10,6 +10,62 @@
 
 没有侧栏卡片，没有到期时间、券号或账户明细。
 
+## 🚀 部署教程（3 步）
+
+> 需要更详细的步骤（申请 AccessKey、不同系统路径、排查报错）：[DEPLOY.md](DEPLOY.md)
+
+### 第 1 步：安装插件
+
+- **桌面版**：打开 DSH 的插件页面，搜索 `dsh-qwen-credit` 安装；搜不到时把 GitHub 仓库 `ysh666-x/dsh-qwen-credit` 添加为插件源后再安装。
+- **命令行**：
+
+  ```sh
+  dsh plugin --profile desktop add github:ysh666-x/dsh-qwen-credit
+  ```
+
+  `desktop` 是桌面版 profile；Web 版通常是 `web`，请替换成你实际使用的 profile。
+
+安装后**重启 DSH** 并刷新页面。
+
+### 第 2 步：配置只读 AccessKey
+
+这里需要的是**阿里云 AccessKey（LTAI…）**，不是千问 / 百炼的 `sk-` API Key。
+
+1. 登录阿里云，进入 **RAM 访问控制 → 用户 → 创建用户**，勾选「OpenAPI 调用访问」。
+2. 给该用户添加只读账务权限：系统策略 **`AliyunBSSReadOnlyAccess`**（需要能查询代金券，关键权限 `bss:DescribeCoupons`）。
+3. 创建 AccessKey，把 ID 和 Secret 写进本机文件 `~/.dsh/qwen-credit.json`：
+
+   ```json
+   {
+     "accessKeyId": "LTAI...",
+     "accessKeySecret": "..."
+   }
+   ```
+
+   Windows 路径：`C:\Users\<你的用户名>\.dsh\qwen-credit.json`。也可以使用环境变量，详见 [DEPLOY.md](DEPLOY.md)。
+
+### 第 3 步：重启并验证
+
+重启 DSH、刷新页面，选择你通过 **API 接入的模型**（例如 provider 为 `ali-pay` 的模型），打开模型选择菜单。看到这一行就成功了：
+
+```
+余额                ¥xxx.xx
+```
+
+默认所有模型都会显示余额。只想在 API 模型下显示，请在 profile 的 `cordis.patch.yml` 里加上：
+
+```yaml
+- id: qwen-credit
+  name: dsh-qwen-credit
+  config:
+    match:
+      providers:
+        - ali-pay      # 换成你的 provider id
+      models: []       # 留空 = 该 provider 下所有模型
+```
+
+> 查找 provider id：看 profile 的 `cordis.patch.yml` 中模型配置（如 `llm-pi-ai` → `providers:`）下的键名。
+
 ## 功能
 
 - 通过 `conversation.input.model.options` 插槽在「模型 / 推理等级 / 启用智能体团队协作」之后增加一行非交互的余额。
@@ -19,46 +75,6 @@
 - 浏览器只拿到一个已经汇总好的数字；AccessKey 只在宿主进程内使用。
 - 余额接口只接受本机回环请求（`GET` / `HEAD`）。
 - 无构建步骤，无第三方运行时依赖，只用 Node 内置模块。
-
-## 安装
-
-从 GitHub 安装到指定 profile：
-
-```sh
-dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
-```
-
-也可以在 DSH 插件市场里添加这个 GitHub 仓库后安装；桌面版在应用的插件页里操作。安装后重启 DSH 并刷新页面。该插件需要 DSH `>=0.2.0-rc.2` 和 Node `>=22`。
-
-## 配置 AccessKey
-
-千问 / 百炼的 `sk-` API Key 只能调用模型，**没有**查询余额或代金券的接口。代金券属于阿里云账号账务数据，所以这里需要使用一对阿里云 AccessKey 调用 BSS OpenAPI。
-
-建议为它单独建一个 RAM 用户，只授予只读账务权限（例如系统策略 `AliyunBSSReadOnlyAccess`），不要使用主账号的管理员 AccessKey。
-
-两种提供方式，**环境变量优先**：
-
-1. 环境变量（推荐）
-
-   | 变量 | 必填 | 说明 |
-   | --- | --- | --- |
-   | `ALIBABA_CLOUD_ACCESS_KEY_ID` | 是 | AccessKey ID |
-   | `ALIBABA_CLOUD_ACCESS_KEY_SECRET` | 是 | AccessKey Secret |
-   | `ALIBABA_CLOUD_SECURITY_TOKEN` | 否 | STS 临时凭证 Token |
-   | `ALIBABA_CLOUD_BSS_ENDPOINT` | 否 | 默认 `business.aliyuncs.com`；国际站用 `business.ap-southeast-1.aliyuncs.com` |
-
-2. 凭据文件：默认 `$DSH_HOME/qwen-credit.json`（通常为 `~/.dsh/qwen-credit.json`）
-
-   ```json
-   {
-     "accessKeyId": "LTAI...",
-     "accessKeySecret": "...",
-     "securityToken": "",
-     "endpoint": ""
-   }
-   ```
-
-   建议把该文件的权限限制为只有当前用户可读。
 
 ## 插件配置
 
@@ -76,7 +92,7 @@ dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
       models: []               # 允许显示的 model id，空 = 该 provider 下不限制
 ```
 
-`providers` 与 `models` 同时非空时取交集（AND）。`providers` 填的是 DSH 模型配置里的 provider 键名（例如 `llm` 配置中自定义的 `ali-pay`）；`models` 是模型 id。两个列表都留空时，任何模型下都会显示余额。
+`providers` 与 `models` 同时非空时取交集（AND）。`providers` 填的是 DSH 模型配置里的 provider 键名（例如自定义的 `ali-pay`）；`models` 是模型 id。两个列表都留空时，任何模型下都会显示余额。
 
 ## 工作方式
 
@@ -110,11 +126,13 @@ dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
 
 | 现象 | 排查 |
 | --- | --- |
-| 菜单里没有余额行 | 未配置 AccessKey、BSS 请求失败，或页面还是旧客户端代码。先刷新页面，再检查 `GET /api/qwen-credit/balance` 的返回。 |
+| 菜单里没有余额行 | 未配置 AccessKey、BSS 请求失败、当前模型不在 `match` 中，或页面还是旧客户端代码。先刷新页面，再检查 `GET /api/qwen-credit/balance` 的返回。 |
 | `NO_CREDENTIALS` | 环境变量或凭据文件没有配好。确认宿主进程能看到变量；文件路径默认是 `$DSH_HOME/qwen-credit.json`。 |
 | `NotAuthorized` / `NoPermission` | AccessKey 缺少查询代金券的只读权限。 |
 | `NotApplicable` | 当前身份不能调用该 BSS 接口，可换用主账号的最小权限 AccessKey。 |
 | 国际站超时 | 设置 `ALIBABA_CLOUD_BSS_ENDPOINT=business.ap-southeast-1.aliyuncs.com` 或配置里的 `endpoint`。 |
+
+更多排查与完整步骤见 [DEPLOY.md](DEPLOY.md)。
 
 ## 限制
 
@@ -137,6 +155,7 @@ node --test
 | `lib/client.js` | 浏览器插件：向模型菜单注册余额行 |
 | `cordis.patch.yml` | 安装这一行插件 |
 | `locale/*.json`、`icon.svg` | 插件市场展示信息与图标 |
+| `DEPLOY.md` / `DEPLOY.en.md` | 中文 / 英文部署教程 |
 | `test/` | 签名、汇总、缓存、路由与客户端回归测试 |
 
 ## License

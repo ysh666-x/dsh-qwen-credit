@@ -10,6 +10,62 @@ Balance             ¥294.35
 
 There is no sidebar card, no expiry date, no coupon number and no account detail.
 
+## 🚀 Deployment (3 steps)
+
+> Full walkthrough (creating the AccessKey, OS paths, troubleshooting): [DEPLOY.en.md](DEPLOY.en.md)
+
+### Step 1: Install the plugin
+
+- **Desktop app**: open the DSH Plugins page and search for `dsh-qwen-credit`; if it is not listed, add the GitHub repository `ysh666-x/dsh-qwen-credit` as a plugin source and install it.
+- **CLI**:
+
+  ```sh
+  dsh plugin --profile desktop add github:ysh666-x/dsh-qwen-credit
+  ```
+
+  Use the profile you actually run (`desktop` for the desktop app, commonly `web` for the web build).
+
+Restart DSH and refresh the page after installing.
+
+### Step 2: Configure a read-only AccessKey
+
+You need an **Alibaba Cloud AccessKey (`LTAI...`)**, not a Qwen / Model Studio `sk-` API key.
+
+1. In the Alibaba Cloud console open **RAM Access Control → Users → Create user** and enable OpenAPI access.
+2. Attach the read-only billing policy **`AliyunBSSReadOnlyAccess`** (coupon queries need `bss:DescribeCoupons`).
+3. Create an AccessKey and put its ID and secret into `~/.dsh/qwen-credit.json`:
+
+   ```json
+   {
+     "accessKeyId": "LTAI...",
+     "accessKeySecret": "..."
+   }
+   ```
+
+   On Windows this is `C:\Users\<you>\.dsh\qwen-credit.json`. Environment variables are an alternative; see [DEPLOY.en.md](DEPLOY.en.md).
+
+### Step 3: Restart and verify
+
+Restart DSH and refresh the page. Select the model you configured through the **API provider** (for example a model under the `ali-pay` provider) and open the model menu. When this row appears, the deployment worked:
+
+```
+Balance             ¥xxx.xx
+```
+
+By default every model shows the row. To show it only for your API provider, add this to the profile's `cordis.patch.yml`:
+
+```yaml
+- id: qwen-credit
+  name: dsh-qwen-credit
+  config:
+    match:
+      providers:
+        - ali-pay      # replace with your provider id
+      models: []       # empty = every model of that provider
+```
+
+> Find the provider id under the model configuration in the profile's `cordis.patch.yml` (for example `llm-pi-ai` → `providers:`).
+
 ## Features
 
 - Contributes a non-interactive row to the `conversation.input.model.options` slot, after the model / reasoning / agent-team controls.
@@ -19,46 +75,6 @@ There is no sidebar card, no expiry date, no coupon number and no account detail
 - The browser receives one aggregated number; the AccessKey is used only inside the host process.
 - The balance route accepts loopback requests only (`GET` / `HEAD`).
 - No build step, no third-party runtime dependencies, Node built-ins only.
-
-## Install
-
-From GitHub into a profile:
-
-```sh
-dsh plugin --profile <profile> add github:ysh666-x/dsh-qwen-credit
-```
-
-You can also add this repository as a GitHub source in the DSH plugin market. The desktop app manages plugins from its Plugins page. Restart DSH and refresh the page after installing. Requires DSH `>=0.2.0-rc.2` and Node `>=22`.
-
-## AccessKey configuration
-
-A Qwen / Model Studio `sk-` API key can call models but has no balance or coupon endpoint. Coupons belong to the Alibaba Cloud account billing data, so the plugin calls BSS OpenAPI with an Alibaba Cloud AccessKey.
-
-Create a dedicated RAM user with read-only billing permissions (for example the managed policy `AliyunBSSReadOnlyAccess`) instead of using an administrator AccessKey.
-
-Two sources, **environment variables first**:
-
-1. Environment variables (recommended)
-
-   | Variable | Required | Meaning |
-   | --- | --- | --- |
-   | `ALIBABA_CLOUD_ACCESS_KEY_ID` | yes | AccessKey ID |
-   | `ALIBABA_CLOUD_ACCESS_KEY_SECRET` | yes | AccessKey secret |
-   | `ALIBABA_CLOUD_SECURITY_TOKEN` | no | STS token |
-   | `ALIBABA_CLOUD_BSS_ENDPOINT` | no | Defaults to `business.aliyuncs.com`; use `business.ap-southeast-1.aliyuncs.com` for the international site |
-
-2. Credential file: `$DSH_HOME/qwen-credit.json` (usually `~/.dsh/qwen-credit.json`)
-
-   ```json
-   {
-     "accessKeyId": "LTAI...",
-     "accessKeySecret": "...",
-     "securityToken": "",
-     "endpoint": ""
-   }
-   ```
-
-   Restrict the file's permissions to your own user.
 
 ## Plugin configuration
 
@@ -109,11 +125,13 @@ Response example:
 
 | Symptom | Check |
 | --- | --- |
-| No balance row | No AccessKey configured, the BSS request failed, or the page still runs old client code. Refresh the page, then inspect `GET /api/qwen-credit/balance`. |
+| No balance row | No AccessKey configured, the BSS request failed, the selected model is not in `match`, or the page still runs old client code. Refresh the page, then inspect `GET /api/qwen-credit/balance`. |
 | `NO_CREDENTIALS` | Environment variables or the credential file are missing. Confirm the host process can see the variables; the default file is `$DSH_HOME/qwen-credit.json`. |
 | `NotAuthorized` / `NoPermission` | The AccessKey lacks the read-only coupon permission. |
 | `NotApplicable` | This identity cannot call the BSS action; use a least-privilege AccessKey of the primary account. |
 | International site times out | Set `ALIBABA_CLOUD_BSS_ENDPOINT=business.ap-southeast-1.aliyuncs.com` or the `endpoint` config. |
+
+See [DEPLOY.en.md](DEPLOY.en.md) for the complete guide and more troubleshooting.
 
 ## Limitations
 
@@ -134,6 +152,7 @@ node --test
 | `lib/client.js` | Browser plugin: registers the balance row in the model menu |
 | `cordis.patch.yml` | Inserts this plugin row |
 | `locale/*.json`, `icon.svg` | Plugin market metadata and icon |
+| `DEPLOY.md` / `DEPLOY.en.md` | Chinese / English deployment guides |
 | `test/` | Signature, aggregation, cache, route and client regression tests |
 
 ## License
