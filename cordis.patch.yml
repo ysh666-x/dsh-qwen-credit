@@ -1,0 +1,6 @@
+# dsh-qwen-credit bundle patch.
+# One row mounts both halves: the host (BSS coupon lookup + loopback-only route)
+# and the browser module (the balance row in the composer model menu).
+- insert:
+    - id: qwen-credit
+      name: dsh-qwen-credit

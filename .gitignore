@@ -1,0 +1,9 @@
+node_modules/
+*.tgz
+.env
+.env.*
+qwen-credit.json
+*.log
+.DS_Store
+Thumbs.db
+coverage/

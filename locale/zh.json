@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "千问代金券余额",
+    "description": "在输入框的模型选择菜单底部显示千问可用代金券余额，只显示一行金额。余额通过本机 Alibaba Cloud AccessKey 调用 BSS 的 QueryCashCoupons 读取，AccessKey 不会返回给浏览器，也不会离开本机。"
+  }
+}
